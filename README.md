@@ -1,5 +1,7 @@
 # Weather App
 
+🌐 **Live Demo**: [weather-app](https://krrish41.github.io/weather-app/)
+
 A simple, clean, and responsive web application that fetches and displays the current weather for any city using the OpenWeatherMap API.
 
 ## Features
