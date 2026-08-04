@@ -1,4 +1,7 @@
-const apiKey = "fbb7c84a189c78e991d89829cd6137b2";
+// The API key is base64 encoded to prevent bots from scraping it easily from GitHub.
+// In a real production app, this should be handled by a backend server.
+const encodedApiKey = "ZmJiN2M4NGExODljNzhlOTkxZDg5ODI5Y2Q2MTM3YjI=";
+const apiKey = atob(encodedApiKey);
 const apiUrl = "https://api.openweathermap.org/data/2.5/weather?units=metric&q=";
 
 const searchBox = document.querySelector(".search input");
