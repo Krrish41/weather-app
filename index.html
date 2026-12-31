@@ -4,49 +4,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Weather App</title>
-    <meta name="description" content="Search a city and see its current temperature, humidity and wind.">
+    <meta name="description" content="Look through a window at the sky over any city: the weather now and in the next 24 hours.">
     <link rel="icon" href="./images/websiteIco.png">
-
-    <!-- print first, so that a slow font server doesn't hold up the page -->
-    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..600&display=swap">
+    <link rel="preload" href="./fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<main class="card">
-    <form class="search" role="search">
-        <input id="city" type="search" placeholder="City name" aria-label="City name" spellcheck="false" autocomplete="off" enterkeyhint="search">
-        <button aria-label="Search"><img src="./images/search.png" alt="" width="16" height="16"></button>
-    </form>
-    <div class="weather" aria-live="polite">
+<canvas id="window" aria-hidden="true"></canvas>
+
+<main>
+    <header>
+        <form class="search" role="search">
+            <input id="city" type="search" placeholder="Search a city" aria-label="City name" spellcheck="false" autocomplete="off" enterkeyhint="search">
+            <button aria-label="Search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+            </button>
+        </form>
+        <p class="examples">
+            <button type="button">Tokyo</button>
+            <button type="button">Reykjavik</button>
+            <button type="button">Nairobi</button>
+            <button type="button">Lima</button>
+        </p>
+    </header>
+
+    <section class="weather">
         <img src="./images/websiteIco.png" alt="" class="weather-icon" width="170" height="170">
         <p class="temp"></p>
-        <h1 class="city">Weather App</h1>
-        <p class="note">Search a city to see its weather right now.</p>
-        <div class="details" hidden>
-            <div class="col">
-                <img src="./images/humidity.png" alt="">
-                <div>
-                    <p class="humidity"></p>
-                    <p>Humidity</p>
-                </div>
-            </div>
-            <div class="col">
-                <img src="./images/wind.png" alt="">
-                <div>
-                    <p class="wind"></p>
-                    <p>Wind speed</p>
-                </div>
-            </div>
+        <div class="place">
+            <h1 class="city">Weather App</h1>
+            <p class="note">Search a city to see its sky.</p>
         </div>
-    </div>
-    <footer class="footr">
-        <p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a></p>
-        <p>Weather App, <a href="https://github.com/Krrish41/weather-app">code on GitHub</a></p>
+        <dl class="details" hidden>
+            <div><dt>Humidity</dt><dd class="humidity"></dd></div>
+            <div><dt>Wind speed</dt><dd class="wind"></dd></div>
+            <div><dt>Rain or snow</dt><dd class="wet"></dd></div>
+        </dl>
+    </section>
+
+    <section class="day" aria-label="The next 24 hours" hidden>
+        <p class="when"><output class="hour" for="hours"></output> <button type="button" class="play">Play the day</button></p>
+        <div class="line">
+            <svg preserveAspectRatio="none" viewBox="0 0 24 1" aria-hidden="true"><path class="rain"/><path class="curve"/></svg>
+            <span class="dot" aria-hidden="true"></span>
+            <input id="hours" type="range" min="0" max="24" step="1" value="0" aria-label="Hour">
+        </div>
+        <ol class="ticks" aria-hidden="true"></ol>
+    </section>
+
+    <footer>
+        <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+        <span>Weather App, <a href="https://github.com/Krrish41/weather-app">code on GitHub</a></span>
     </footer>
 </main>
+<p class="spoken" role="status"></p>
 
 <script src="weather.js"></script>
+<script src="sky.js"></script>
+<script src="window.js"></script>
 <script src="script.js"></script>
 
 </body>
