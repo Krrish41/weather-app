@@ -2,57 +2,52 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="style.css">
     <title>Weather App</title>
+    <meta name="description" content="Search a city and see its current temperature, humidity and wind.">
     <link rel="icon" href="./images/websiteIco.png">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+    <!-- print first, so that a slow font server doesn't hold up the page -->
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..600&display=swap">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="card">
-    <div class="search">
-        <input type="text" placeholder="Enter city name" spellcheck="false">
-        <button><img src="./images/search.png" alt="Search ico "></button>
-    </div>
-    <!-- <div class="error">
-        <p>Invalid City</p>
-    </div> -->
-    <div class="weather">
-        <img src="./images/websiteIco.png" alt="Rain ico" class="weather-icon">
-        <h1 class="temp"></h1>
-        <h2 class="city">Weather App</h2>
-        <div class="details">
+<main class="card">
+    <form class="search" role="search">
+        <input id="city" type="search" placeholder="City name" aria-label="City name" spellcheck="false" autocomplete="off" enterkeyhint="search">
+        <button aria-label="Search"><img src="./images/search.png" alt="" width="16" height="16"></button>
+    </form>
+    <div class="weather" aria-live="polite">
+        <img src="./images/websiteIco.png" alt="" class="weather-icon" width="170" height="170">
+        <p class="temp"></p>
+        <h1 class="city">Weather App</h1>
+        <p class="note">Search a city to see its weather right now.</p>
+        <div class="details" hidden>
             <div class="col">
-                <img src="./images/humidity.png" alt="humidity ico">
+                <img src="./images/humidity.png" alt="">
                 <div>
                     <p class="humidity"></p>
                     <p>Humidity</p>
                 </div>
             </div>
             <div class="col">
-                <img src="./images/wind.png" alt="wind ico">
+                <img src="./images/wind.png" alt="">
                 <div>
                     <p class="wind"></p>
-                    <p>Wind Speed</p>
+                    <p>Wind speed</p>
                 </div>
             </div>
         </div>
     </div>
     <footer class="footr">
-        &copy Krrish 21 Oct 2025
+        <p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a></p>
+        <p>Weather App, <a href="https://github.com/Krrish41/weather-app">code on GitHub</a></p>
     </footer>
-</div>
+</main>
 
-<script src="script.js" charset="UTF-8"></script>
+<script src="weather.js"></script>
+<script src="script.js"></script>
 
 </body>
 </html>

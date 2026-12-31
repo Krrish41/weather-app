@@ -1,84 +1,61 @@
-// The API key is base64 encoded to prevent bots from scraping it easily from GitHub.
-// In a real production app, this should be handled by a backend server.
-const encodedApiKey = "ZmJiN2M4NGExODljNzhlOTkxZDg5ODI5Y2Q2MTM3YjI=";
-const apiKey = atob(encodedApiKey);
-const apiUrl = "https://api.openweathermap.org/data/2.5/weather?units=metric&q=";
-
-const searchBox = document.querySelector(".search input");
-const searchBtn = document.querySelector(".search button");
+const form = document.querySelector(".search");
+const searchBox = document.querySelector("#city");
 const weatherIcon = document.querySelector(".weather-icon");
+const temperature = document.querySelector(".temp");
+const heading = document.querySelector(".city");
+const note = document.querySelector(".note");
+const details = document.querySelector(".details");
 
-async function checkWeather(city){
-    if(!city || city.trim() === ""){
-        document.querySelector(".temp").innerHTML = "";
-        weatherIcon.src = "images/blankField.png";
-        document.querySelector(".city").innerHTML = "Please enter a city";
-        document.querySelector(".details").style.display = "none";
-        
-        const cityElement = document.querySelector(".city");
-        cityElement.style.fontFamily = '"EB Garamond", serif';
-        cityElement.style.fontOpticalSizing = 'auto';
-        cityElement.style.fontWeight = '500';
-        cityElement.style.fontStyle = 'normal';
-        return; //exit function early & not proceed with fetch
+let latestSearch = 0;
+
+function showHeading(text) {
+    heading.textContent = text;
+    heading.classList.toggle("city--long", text.split(/[\s-]/).some((word) => word.length > 12));
+}
+
+function showMessage(icon, title, text = "") {
+    weatherIcon.src = `images/${icon}.png`;
+    temperature.textContent = "";
+    showHeading(title);
+    note.textContent = text;
+    details.hidden = true;
+}
+
+function showWeather(weather) {
+    weatherIcon.src = `images/${weather.icon}.png`;
+    temperature.textContent = `${weather.temperature}°C`;
+    showHeading(weather.city);
+    note.textContent = [weather.region, weather.text].filter(Boolean).join(" - ");
+    document.querySelector(".humidity").textContent = `${weather.humidity}%`;
+    document.querySelector(".wind").textContent = `${weather.windKmh} km/h`;
+    details.hidden = false;
+}
+
+async function searchCity(city) {
+    const search = ++latestSearch;
+    if (!city) {
+        showMessage("blankField", "Please enter a city");
+        return;
     }
-    const response = await fetch(apiUrl + city + `&appid=${apiKey}`); //waits for the fetch to complete
 
-    
-
-    if(response.status == 404){
-        document.querySelector(".temp").innerHTML = "";
-        weatherIcon.src = "images/invalidCity.png";
-        document.querySelector(".weather .city").innerHTML = "Invalid City Name";
-        document.querySelector(".details").style.display = "none";
-    } else{
-        var data = await response.json(); //reads response and parses it from JSON string into JS object
-        console.log(data);
-
-        document.querySelector(".city").innerHTML = data.name;
-        document.querySelector(".temp").innerHTML = Math.round(data.main.temp) + "°C";
-        document.querySelector(".humidity").innerHTML = data.main.humidity + 
-        "%";
-        document.querySelector(".wind").innerHTML = data.wind.speed + "&nbsp;km/h";
-
-        if(data.weather[0].main == "Clouds"){
-            // .src updates the source
-            weatherIcon.src = "images/clouds.png";
+    note.textContent = `Looking up ${city}...`;
+    try {
+        const weather = await getWeather(city);
+        // A slow answer must not replace the result of a later search.
+        if (search !== latestSearch) return;
+        if (weather) {
+            showWeather(weather);
+        } else {
+            showMessage("invalidCity", "City not found", `There is no "${city}" in the list of places. Check the spelling.`);
         }
-        else if(data.weather[0].main == "Clear"){
-            weatherIcon.src = "images/clear.png";
-        }
-        else if(data.weather[0].main == "Rain"){
-            weatherIcon.src = "images/rain.png";
-        }
-        else if(data.weather[0].main == "Drizzle"){
-            weatherIcon.src = "images/drizzle.png";
-        }
-        else if(data.weather[0].main == "Mist"){
-            weatherIcon.src = "images/mist.png";
-        }
-        else if(data.weather[0].main == "Snow"){
-            weatherIcon.src = "images/snow.png";
-        }
-        else if(data.weather[0].main == "Smoke"){
-            weatherIcon.src = "images/smoke.png";
-        }
-        else if(data.weather[0].main == "Fog"){
-            weatherIcon.src = "images/fog.png";
-        }
-        else if(data.weather[0].main == "Haze"){
-            weatherIcon.src = "images/haze.png";
-        }
-        else if(data.weather[0].main == "Thunderstorm"){
-            weatherIcon.src = "images/thunderstorm.png";
-        }
-        else{
-            weatherIcon.src = "images/unknown.png";
-        }
-        document.querySelector(".details").style.display = "flex";
+    } catch (error) {
+        if (search !== latestSearch) return;
+        console.error(error);
+        showMessage("unknown", "No connection", "The weather service didn't answer. Check your internet and search again.");
     }
 }
 
-searchBtn.addEventListener("click", ()=>{
-    checkWeather(searchBox.value);
-})
+form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    searchCity(searchBox.value.trim());
+});
