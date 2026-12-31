@@ -34,3 +34,7 @@ With Node.js 24, `node --test` runs the tests. They need no internet.
 - Only the current weather, no forecast.
 - Only °C and km/h.
 - City names are searched in English.
+
+## License
+
+My code is under the [MIT License](LICENSE). It doesn't cover the icons in `images/`.
