@@ -322,6 +322,7 @@ footer a {
 .spoken,
 body:not(.is-flat) .temp {
     position: absolute;
+    top: 0;
     width: 1px;
     height: 1px;
     overflow: hidden;
