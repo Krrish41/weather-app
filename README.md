@@ -1,6 +1,6 @@
 # Weather App
 
-A window onto the sky of any city. The sun stands where it stands there right now, the clouds are as thick as reported, and if it rains, the drops run down your screen. Wipe the glass with the mouse or a finger to see through.
+A window onto the sky of any city. The sun is as high as it is there right now, the clouds are as thick as reported, and if it rains, drops run down your screen. Wipe the glass with the mouse or a finger to see through.
 
 Open it: https://krrish41.github.io/weather-app/
 
@@ -27,7 +27,7 @@ git clone https://github.com/Krrish41/weather-app.git
 
 Open `index.html` in a browser. There is nothing to install and no key to get. With Node.js 24, `node --test` runs the tests. They need no internet.
 
-## How it works
+## How the code is organised
 
 - `weather.js` asks [Open-Meteo](https://open-meteo.com/) for the place and its weather. The service is free for non-commercial use and needs no key, the data is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - `places.js` ranks the suggestions. Open-Meteo's search forgives hardly any mistake, so a list of 3,971 large cities and capitals helps (`cities.js`, made by `scripts/make-cities.mjs` from [GeoNames](https://www.geonames.org/), CC BY 4.0). With 45 typical mistakes, Open-Meteo alone had the right city in first place 3 times, the app 44 times (`node scripts/measure-search.mjs`, 1 January 2027).
