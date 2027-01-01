@@ -12,7 +12,7 @@
     <meta property="og:image" content="https://krrish41.github.io/weather-app/preview.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="A window pane with raindrops, and the weather in Quito behind it">
+    <meta property="og:image:alt" content="A window pane with raindrops, and the weather in Kolkata behind it">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="./images/websiteIco.png">
     <link rel="preload" href="./fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,12 +30,17 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
             </button>
         </form>
-        <p class="examples">
-            <button type="button">Tokyo</button>
-            <button type="button">Reykjavik</button>
-            <button type="button">Nairobi</button>
-            <button type="button">Lima</button>
-        </p>
+        <div class="favourites">
+            <p class="cities"></p>
+            <button type="button" class="change" aria-expanded="false" aria-controls="own-cities" aria-label="Change these four cities">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13.5 6.5l4 4"/></svg>
+            </button>
+            <form class="own-cities" id="own-cities" aria-label="Your four cities" hidden>
+                <p>Your four cities</p>
+                <button type="button" class="reset">Start again with Tokyo, Reykjavik, Nairobi, Lima</button>
+                <button class="done">Done</button>
+            </form>
+        </div>
     </header>
 
     <section class="weather">
@@ -43,6 +48,7 @@
         <p class="temp"></p>
         <div class="place">
             <h1 class="city">Weather App</h1>
+            <p class="region"></p>
             <p class="note">Search a city to see its sky.</p>
         </div>
         <dl class="details" hidden>
@@ -53,7 +59,18 @@
     </section>
 
     <section class="day" aria-label="The next 24 hours" hidden>
-        <p class="when"><output class="hour" for="hours"></output> <button type="button" class="play">Play the day</button></p>
+        <div class="when">
+            <output class="hour" for="hours"></output>
+            <div class="try" role="group" aria-label="Look at another weather">
+                <button type="button" data-try="sun" aria-pressed="false" aria-label="Sun" title="Sun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3 19 19M5 19l1.7-1.7M17.3 6.7 19 5"/></svg></button>
+                <button type="button" data-try="clouds" aria-pressed="false" aria-label="Clouds" title="Clouds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.1A4 4 0 0 1 17.5 19z"/></svg></button>
+                <button type="button" data-try="rain" aria-pressed="false" aria-label="Rain" title="Rain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14.5a4 4 0 0 1-.5-7.97 5.5 5.5 0 0 1 10.6 1A3.6 3.6 0 0 1 17.5 14.5M8 17.5 7 21M12.5 15l-1.5 6M17 17.5 16 21"/></svg></button>
+                <button type="button" data-try="storm" aria-pressed="false" aria-label="Thunderstorm" title="Thunderstorm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14.5a4 4 0 0 1-.5-7.97 5.5 5.5 0 0 1 10.6 1A3.6 3.6 0 0 1 17.5 14.5M13 10.5 9.5 16H13l-2.5 5.5"/></svg></button>
+                <button type="button" data-try="snow" aria-pressed="false" aria-label="Snow" title="Snow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.3l16.4 9.4M20.2 7.3 3.8 16.7M9.5 4 12 6.3 14.5 4M9.5 20l2.5-2.3 2.5 2.3"/></svg></button>
+                <button type="button" data-try="fog" aria-pressed="false" aria-label="Fog" title="Fog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5c3-2 6 2 9 0s6 2 9 0M3 12.5c3-2 6 2 9 0s6 2 9 0M3 17.5c3-2 6 2 9 0s6 2 9 0"/></svg></button>
+            </div>
+            <button type="button" class="play">Play the day</button>
+        </div>
         <div class="line">
             <svg preserveAspectRatio="none" viewBox="0 0 24 1" aria-hidden="true"><path class="rain"/><path class="curve"/></svg>
             <span class="dot" aria-hidden="true"></span>
@@ -64,12 +81,14 @@
 
     <footer>
         <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
-        <span>Weather App, <a href="https://github.com/Krrish41/weather-app">code on GitHub</a></span>
+        <span>Weather App, <a href="https://www.geonames.org/">cities by GeoNames</a>, <a href="https://github.com/Krrish41/weather-app">code on GitHub</a></span>
     </footer>
 </main>
 <p class="spoken" role="status"></p>
 
 <script src="weather.js"></script>
+<script src="places.js"></script>
+<script src="picker.js"></script>
 <script src="sky.js"></script>
 <script src="window.js"></script>
 <script src="script.js"></script>

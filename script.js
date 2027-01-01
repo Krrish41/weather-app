@@ -22,6 +22,7 @@ let blend = null;      // { from, start } while a new place replaces the old one
 let playing = null;    // when the day started to play
 let moving = false;
 let latestSearch = 0;
+let tried = null;      // the name of a weather that a visitor only wants to look at
 
 // The page and the window
 
@@ -29,8 +30,12 @@ function paint() {
     const colors = skyColors(look);
     const root = document.documentElement.style;
     root.setProperty("--sky", `linear-gradient(${toCss(colors.top)}, ${toCss(colors.middle)} 50%, ${toCss(colors.low)})`);
-    root.setProperty("--ink-top", toCss(inkOn(colors.top)));
-    root.setProperty("--ink-low", toCss(inkOn(colors.low, colors.name)));
+    const ink = inkOn(colors.top);
+    root.setProperty("--ink-top", toCss(ink));
+    root.setProperty("--on-ink-top", toCss(inkOn(ink)));
+    const inkLow = inkOn(colors.low, colors.name);
+    root.setProperty("--ink-low", toCss(inkLow));
+    root.setProperty("--on-ink-low", toCss(inkOn(inkLow)));
     view?.show(look, { ...colors, ink: inkOn(colors.middle) });
 }
 
@@ -51,6 +56,7 @@ function move(now) {
     const before = Math.floor(at);
     const next = Math.min(before + 1, looks.length - 1);
     look = looks.length ? mixLooks(looks[before], looks[next], at - before) : CALM;
+    if (tried) look = withTry(look, tried);
     if (blend) {
         const t = still ? 1 : clamp01((now - blend.start) / 1500);
         look = mixLooks(blend.from, look, t * t * (3 - 2 * t));
@@ -79,7 +85,7 @@ function showHour() {
     if (key === shownHour) return;
     shownHour = key;
     const hour = weather.hours[index];
-    note.textContent = [weather.region, hour.text].filter(Boolean).join(" - ");
+    showNote();
     find(".temp").textContent = `${hour.temperature}°C`;
     find(".weather-icon").src = `images/${hour.icon}.png`;
     find(".humidity").textContent = `${hour.humidity}%`;
@@ -89,6 +95,11 @@ function showHour() {
     find(".hour").textContent = name;
     hours.setAttribute("aria-valuetext", `${name}, ${hour.temperature} degrees Celsius, ${hour.text}`);
     view?.write(String(hour.temperature).replace("-", "−\u2009"));
+}
+
+function showNote() {
+    const { text } = weather.hours[Number(hours.value)];
+    note.textContent = tried ? `${TRIES[tried].text}, just to look at` : text;
 }
 
 function showHeading(text) {
@@ -114,25 +125,29 @@ function showMessage(icon, title, text = "") {
     find(".temp").textContent = "";
     view?.write("");
     showHeading(title);
+    find(".region").textContent = "";
     note.textContent = text;
     details.hidden = day.hidden = true;
     find(".spoken").textContent = `${title}. ${text}`;
     wake();
 }
 
-function showWeather(result) {
+function showWeather(result, region) {
     weather = result;
+    tried = null;
+    markTry();
     blend = { from: look, start: performance.now() };
     looks = weather.hours.map((hour) => lookOf(hour, weather));
     stopPlaying();
     hours.max = looks.length - 1;
     hours.value = at = 0;
     showHeading(weather.city);
+    find(".region").textContent = region;
     details.hidden = day.hidden = false;
     drawDay();
     showHour();
     const [now] = weather.hours;
-    find(".spoken").textContent = `${weather.city}, ${weather.region}: ${now.temperature} degrees Celsius, ${now.text}.`;
+    find(".spoken").textContent = `${weather.city}, ${region}: ${now.temperature} degrees Celsius, ${now.text}.`;
     wake();
 }
 
@@ -183,6 +198,15 @@ function stopPlaying() {
 
 // Search
 
+// "Paris, US" names the country, so only that one counts. Without a country typing mistakes are forgiven.
+async function findCity(city, timeZone) {
+    if (timeZone || city.includes(",")) return findPlace(city, { timeZone });
+    const [best] = await findSuggestions(city, 1);
+    // Nothing was found, or nothing could be asked. This tells the two apart.
+    return best ?? findPlace(city);
+}
+
+// Takes a name, or a place that was chosen from the suggestions.
 async function searchCity(city, timeZone) {
     const search = ++latestSearch;
     if (!city) {
@@ -190,14 +214,15 @@ async function searchCity(city, timeZone) {
         return;
     }
 
-    note.textContent = `Looking up ${city}...`;
+    const isPlace = typeof city === "object";
+    note.textContent = `Looking up ${isPlace ? city.name : city}...`;
     try {
-        const result = await getWeather(city, { timeZone });
+        const place = isPlace ? city : await findCity(city, timeZone);
+        const result = place && await getWeather(place);
         // A slow answer must not replace the result of a later search.
         if (search !== latestSearch) return;
         if (result) {
-            showWeather(result);
-            if (timeZone) note.textContent += ", the city of your time zone";
+            showWeather(result, regionOf(place));
         } else if (timeZone) {
             searchCity("London, UK");
         } else {
@@ -221,13 +246,114 @@ function searchTimeZone() {
     searchCity(name.split("/").at(-1).replaceAll("_", " "), name);
 }
 
+const searchPicker = addPicker(searchBox, (place) => {
+    searchBox.value = "";
+    searchBox.blur();
+    searchCity(place);
+});
 form.addEventListener("submit", (event) => {
     event.preventDefault();
+    searchPicker.close();
     searchCity(searchBox.value.trim());
     searchBox.select();
 });
-find(".examples").addEventListener("click", ({ target }) => {
-    if (target.tagName === "BUTTON") searchCity(target.textContent);
+
+// The four cities at the top. They can be changed and stay in this browser.
+
+const FIRST_CITIES = [
+    { id: 1850147, name: "Tokyo", admin1: "Tokyo", country: "Japan", latitude: 35.69, longitude: 139.69 },
+    { id: 3413829, name: "Reykjavik", admin1: "Capital Region", country: "Iceland", latitude: 64.14, longitude: -21.9 },
+    { id: 184745, name: "Nairobi", admin1: "Nairobi Area", country: "Kenya", latitude: -1.28, longitude: 36.82 },
+    { id: 3936456, name: "Lima", admin1: "Lima Province", country: "Peru", latitude: -12.04, longitude: -77.03 },
+];
+const ownCities = find(".own-cities");
+const changeButton = find(".change");
+let cities = readOwnCities();
+
+function readOwnCities() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("weather-app-cities"));
+        if (saved?.length === 4 && saved.every(({ name, latitude, longitude }) => name && Number.isFinite(latitude) && Number.isFinite(longitude))) return saved;
+    } catch {
+        // No storage, or something else in it: the first cities are fine.
+    }
+    return FIRST_CITIES;
+}
+
+function showCities() {
+    find(".cities").replaceChildren(...cities.map((place) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = place.name;
+        button.addEventListener("click", () => searchCity(place));
+        return button;
+    }));
+    ownCities.querySelectorAll("input").forEach((input, i) => (input.value = cities[i].name));
+}
+
+function saveCities(next) {
+    cities = next;
+    try {
+        localStorage.setItem("weather-app-cities", JSON.stringify(cities));
+    } catch {
+        // They still count until the page is closed.
+    }
+    showCities();
+}
+
+function openOwnCities(isOpen) {
+    ownCities.hidden = !isOpen;
+    changeButton.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) ownCities.querySelector("input").focus();
+}
+
+cities.forEach((_, i) => {
+    const field = document.createElement("div");
+    field.className = "own-city";
+    const input = document.createElement("input");
+    Object.assign(input, { type: "text", autocomplete: "off", spellcheck: false });
+    input.setAttribute("aria-label", `City ${i + 1}`);
+    field.append(input);
+    find(".reset").before(field);
+    addPicker(input, ({ id, name, admin1, country, latitude, longitude }) => {
+        saveCities(cities.with(i, { id, name, admin1, country, latitude, longitude }));
+        input.select();
+    });
+    input.addEventListener("focus", () => input.select());
+    // A name that wasn't chosen from the list is taken back.
+    input.addEventListener("blur", () => (input.value = cities[i].name));
+});
+showCities();
+
+changeButton.addEventListener("click", () => openOwnCities(ownCities.hidden));
+find(".reset").addEventListener("click", () => saveCities(FIRST_CITIES));
+ownCities.addEventListener("submit", (event) => {
+    event.preventDefault();
+    openOwnCities(false);
+    changeButton.focus();
+});
+find(".favourites").addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || ownCities.hidden) return;
+    openOwnCities(false);
+    changeButton.focus();
+});
+document.addEventListener("pointerdown", ({ target }) => {
+    if (!ownCities.hidden && !find(".favourites").contains(target)) openOwnCities(false);
+});
+
+// Another weather, only to look at
+
+function markTry() {
+    document.querySelectorAll(".try button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.try === tried)));
+}
+find(".try").addEventListener("click", ({ target }) => {
+    const name = target.closest("button")?.dataset.try;
+    if (!name) return;
+    tried = tried === name ? null : name;
+    markTry();
+    showNote();
+    blend = { from: look, start: performance.now() };
+    wake();
 });
 hours.addEventListener("input", () => {
     stopPlaying();

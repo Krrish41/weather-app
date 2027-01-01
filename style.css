@@ -9,6 +9,8 @@
     --sky: linear-gradient(#4797e6, #8fc6f2 50%, #ffe6bd);
     --ink-top: #06121e;
     --ink-low: #06121e;
+    --on-ink-top: #ffffff;
+    --on-ink-low: #ffffff;
     --edge: clamp(1rem, 3.4vw, 3rem);
 }
 
@@ -120,16 +122,153 @@ button {
     vertical-align: middle;
 }
 
-.examples button {
+.search,
+.own-city {
+    position: relative;
+}
+
+/* Panels have the colour of the text, and their text the other one. */
+.suggestions,
+.own-cities {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 0.75rem);
+    color: var(--on-ink-top);
+    background: var(--ink-top);
+    border-radius: 1.25rem;
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
+}
+
+.suggestions {
+    left: 0;
+    width: 100%;
+    max-height: 22rem;
+    padding: 0.5rem;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.suggestions li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    align-items: baseline;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.875rem;
+    cursor: pointer;
+}
+
+.suggestions strong {
+    font-size: 1.1875rem;
+}
+
+.suggestions span {
+    opacity: 0.8;
+}
+
+.suggestions li:hover,
+.suggestions [aria-selected="true"] {
+    color: var(--ink-top);
+    background: var(--on-ink-top);
+}
+
+.favourites {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.cities {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.cities button {
     padding: 0 0.625rem;
     text-decoration: underline 2px transparent;
     text-underline-offset: 0.3em;
     transition: text-decoration-color 160ms;
 }
 
-.examples button:hover,
-.examples button:active {
+.cities button:hover,
+.cities button:active {
     text-decoration-color: currentColor;
+}
+
+.change {
+    width: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.change svg,
+.try svg {
+    width: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+}
+
+.own-cities {
+    right: 0;
+    display: grid;
+    gap: 0.5rem;
+    width: min(21rem, calc(100vw - 2 * var(--edge)));
+    padding: 1.25rem;
+}
+
+.own-cities p {
+    font-size: 1.1875rem;
+    font-weight: 700;
+}
+
+.own-city input {
+    width: 100%;
+    height: 3rem;
+    padding: 0 1rem;
+    color: inherit;
+    background: none;
+    border: 2px solid rgb(128 140 150);
+    border-radius: 1.5rem;
+    outline: 0;
+    font: inherit;
+    font-weight: 700;
+}
+
+.own-city input:focus {
+    border-color: currentColor;
+}
+
+/* Inside the panel the list is turned round again, so that it stands out. */
+.own-cities .suggestions {
+    top: calc(100% + 0.25rem);
+    color: var(--ink-top);
+    background: var(--on-ink-top);
+}
+
+.own-cities .suggestions li:hover,
+.own-cities .suggestions [aria-selected="true"] {
+    color: var(--on-ink-top);
+    background: var(--ink-top);
+}
+
+.reset {
+    padding: 0.5rem 0.25rem;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.done {
+    color: var(--ink-top);
+    background: var(--on-ink-top);
+    border-radius: 99px;
 }
 
 :focus-visible {
@@ -164,10 +303,14 @@ button {
     font-size: clamp(1.75rem, 3.8vw, 3.5rem);
 }
 
+.region,
 .note {
-    margin-top: 0.5rem;
     font-size: 1.1875rem;
     font-weight: 500;
+}
+
+.region {
+    margin-top: 0.5rem;
 }
 
 .details {
@@ -195,14 +338,35 @@ button {
 }
 
 .when {
-    display: flex;
-    gap: 1rem;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0.25rem 1rem;
     align-items: center;
-    justify-content: space-between;
     font-weight: 700;
 }
 
+.try {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.try button {
+    width: 2.75rem;
+    border-radius: 50%;
+    transition: transform 240ms cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+
+.try button:hover {
+    transform: translateY(-3px);
+}
+
+.try button[aria-pressed="true"] {
+    color: var(--on-ink-low);
+    background: var(--ink-low);
+}
+
 .play {
+    justify-self: end;
     padding: 0 1.125rem;
     border-radius: 99px;
     box-shadow: inset 0 0 0 2px currentColor;
@@ -355,19 +519,45 @@ body:not(.is-flat) .temp {
         flex-basis: 100%;
     }
 
-    .examples {
-        display: flex;
-        justify-content: space-between;
+    .favourites {
         width: 100%;
     }
 
-    .examples button {
+    .cities {
+        flex: 1;
+        justify-content: space-between;
+    }
+
+    .cities button {
         padding: 0;
+    }
+
+    .change {
+        margin-right: -0.625rem;
+    }
+
+    /* One line each, whatever they say: nothing below them may move. */
+    .region,
+    .note {
+        height: 1.4em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .when {
+        grid-template-columns: 1fr auto;
+    }
+
+    .try {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        justify-content: space-between;
     }
 
     .weather {
         display: block;
-        padding-top: 38svh;
+        padding-top: 31svh;
     }
 
     .details {

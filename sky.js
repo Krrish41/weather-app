@@ -54,6 +54,20 @@ function lookOf(hour, place) {
     };
 }
 
+// What a visitor can look at although the weather is another one. The sun and the moon stay where they are.
+const TRIES = {
+    sun: { text: "Clear sky", cover: 0.04 },
+    clouds: { text: "Clouds", cover: 0.8 },
+    rain: { text: "Rain", cover: 0.95, rain: 0.9 },
+    storm: { text: "Thunderstorm", cover: 1, rain: 1, thunder: 1 },
+    snow: { text: "Snow", cover: 0.9, snow: 0.95 },
+    fog: { text: "Fog", cover: 1, fog: 1 },
+};
+function withTry(look, name) {
+    const { cover, rain = 0, snow = 0, fog = 0, thunder = 0 } = TRIES[name];
+    return { ...look, cover, rain, snow, fog, thunder };
+}
+
 // These start again after one round, so they take the shorter way.
 const ROUNDS = { sunX: 2, moonX: 2, phase: 1 };
 
@@ -142,5 +156,5 @@ function makeReadable(colors) {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { sunPosition, moonPhase, lookOf, mixLooks, skyColors, inkOn, contrast, toCss };
+    module.exports = { sunPosition, moonPhase, lookOf, mixLooks, TRIES, withTry, skyColors, inkOn, contrast, toCss };
 }

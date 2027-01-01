@@ -35,7 +35,7 @@ function isInRegion(place, region) {
     return [place.country, place.country_code, place.admin1].some((name) => name?.toLowerCase() === wanted);
 }
 
-async function getJson(url, params, fetchImpl) {
+async function getJson(url, params, fetchImpl = fetch) {
     const response = await fetchImpl(`${url}?${new URLSearchParams(params)}`);
     if (!response.ok) {
         throw new Error(`${url} answered with status ${response.status}`);
@@ -43,21 +43,21 @@ async function getJson(url, params, fetchImpl) {
     return response.json();
 }
 
-// Takes "Paris" or "Paris, US". Returns null if there is no such place.
-async function findPlace(query, fetchImpl, timeZone) {
-    const [name, region] = query.split(",").map((part) => part.trim());
+async function searchPlaces(name, fetchImpl) {
     const { results = [] } = await getJson(SEARCH_URL, { name, count: 20, language: "en" }, fetchImpl);
+    return results;
+}
+
+// Takes "Paris" or "Paris, US". Returns null if there is no such place.
+// With a time zone, only a place in that zone counts.
+async function findPlace(query, { fetchImpl, timeZone } = {}) {
+    const [name, region] = query.split(",").map((part) => part.trim());
+    const results = await searchPlaces(name, fetchImpl);
     if (timeZone) return results.find((place) => place.timezone === timeZone) ?? null;
     return (region ? results.find((place) => isInRegion(place, region)) : results[0]) ?? null;
 }
 
-// With a time zone, only a place in that zone counts.
-async function getWeather(query, { fetchImpl = fetch, timeZone } = {}) {
-    const place = await findPlace(query, fetchImpl, timeZone);
-    if (!place) {
-        return null;
-    }
-
+async function getWeather(place, fetchImpl) {
     const values = "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation";
     const { current, hourly, utc_offset_seconds: offset } = await getJson(FORECAST_URL, {
         latitude: place.latitude,
@@ -75,8 +75,6 @@ async function getWeather(query, { fetchImpl = fetch, timeZone } = {}) {
         .slice(0, HOURS);
     return {
         city: place.name,
-        // Places such as Singapore have the same name as their country.
-        region: [...new Set([place.admin1, place.country])].filter((name) => name && name !== place.name).join(", "),
         latitude: place.latitude,
         longitude: place.longitude,
         offset,
@@ -100,5 +98,5 @@ function readHour(values) {
     };
 }
 if (typeof module !== "undefined") {
-    module.exports = { describeCode, getWeather };
+    module.exports = { describeCode, searchPlaces, findPlace, getWeather };
 }
