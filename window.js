@@ -259,16 +259,15 @@ function drawsOnProcessor(gl) {
     return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(name);
 }
 
-function openWindow(canvas, { still, onLost, look, colors }) {
+async function openWindow(canvas, { still, onLost, look, colors }) {
     const gl = canvas.getContext("webgl2", {
         alpha: false, antialias: false, depth: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true,
     });
     if (!gl || drawsOnProcessor(gl)) throw new Error("no WebGL with a graphics card");
 
-    const clouds = createProgram(gl, WHOLE_SCREEN, CLOUDS);
-    const scene = createProgram(gl, WHOLE_SCREEN, SCENE);
-    const drops = createProgram(gl, DROP_SHAPE, DROPS);
-    const glass = createProgram(gl, WHOLE_SCREEN, GLASS);
+    const [clouds, scene, drops, glass] = await createPrograms(gl, [
+        [WHOLE_SCREEN, CLOUDS], [WHOLE_SCREEN, SCENE], [DROP_SHAPE, DROPS], [WHOLE_SCREEN, GLASS],
+    ]);
     const cloudPicture = createPicture(gl);
     const scenePicture = createPicture(gl, true);
     const waterPicture = createPicture(gl);
@@ -424,7 +423,7 @@ function openWindow(canvas, { still, onLost, look, colors }) {
     }
 
     // Draws without waiting for the screen, because a covered window gets only one frame each second.
-    // Reading a pixel waits until the picture is finished. The first one also prepares everything.
+    // Reading a pixel waits until the picture is finished. The first one still prepares something.
     function isTooSlow() {
         const pixel = new Uint8Array(4);
         const times = [0, 1, 2, 3].map(() => {
@@ -679,15 +678,26 @@ function createWater() {
 
 // Small helpers for WebGL
 
-function createProgram(gl, vertex, fragment) {
-    const program = gl.createProgram();
-    for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-        const shader = gl.createShader(kind);
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
+// The graphics card prepares all programs at once. Asking for one before it is ready would hold the whole page.
+async function createPrograms(gl, sources) {
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const programs = sources.map(([vertex, fragment]) => {
+        const program = gl.createProgram();
+        for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+            const shader = gl.createShader(kind);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            gl.attachShader(program, shader);
+        }
+        gl.linkProgram(program);
+        return program;
+    });
+    const isReady = (program) => !parallel || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR);
+    while (!programs.every(isReady)) await new Promise((done) => { setTimeout(done, 10); });
+    return programs.map((program) => readProgram(gl, program));
+}
+
+function readProgram(gl, program) {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         const logs = gl.getAttachedShaders(program).map((shader) => gl.getShaderInfoLog(shader));
         throw new Error([gl.getProgramInfoLog(program), ...logs].join(" "));

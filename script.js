@@ -487,7 +487,7 @@ async function openPage() {
     try {
         await document.fonts.load('800 100px "Bricolage Grotesque"', "0");
         const colors = skyColors(look);
-        view = openWindow(find("#window"), { still, look, colors: { ...colors, ink: inkOn(colors.middle) }, onLost: () => leaveWindow("the graphics card is gone") });
+        view = await openWindow(find("#window"), { still, look, colors: { ...colors, ink: inkOn(colors.middle) }, onLost: () => leaveWindow("the graphics card is gone") });
         shownHour = "";
         placeNumber();
         if (weather) showHour();

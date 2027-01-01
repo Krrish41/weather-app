@@ -42,6 +42,11 @@ canvas {
     inset: 0;
     width: 100%;
     height: 100%;
+    visibility: hidden; /* black as long as nothing is drawn */
+}
+
+[data-ready] canvas {
+    visibility: visible;
 }
 
 main {
