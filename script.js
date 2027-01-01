@@ -122,6 +122,7 @@ function placeNumber() {
 }
 
 function showMessage(title, text = "") {
+    document.body.classList.remove("is-waiting");
     weather = null;
     blend = { from: look, start: performance.now() };
     looks = [];
@@ -138,6 +139,7 @@ function showMessage(title, text = "") {
 }
 
 function showWeather(result, region, problem) {
+    document.body.classList.remove("is-waiting");
     weather = result;
     tried = null;
     remark = problem && `${problem}, back to ${weather.city}`;
@@ -221,7 +223,9 @@ async function searchCity(city, { timeZone, problem = "" } = {}) {
     }
 
     const isPlace = typeof city === "object";
-    note.textContent = `Looking up ${isPlace ? city.name : city}...`;
+    const name = isPlace ? city.name : city;
+    if (document.body.classList.contains("is-waiting")) showHeading(name.split(",")[0]);
+    else note.textContent = `Looking up ${name}...`;
     try {
         const place = isPlace ? city : await findCity(city, timeZone);
         const result = place && await getWeather(place);

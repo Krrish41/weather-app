@@ -353,6 +353,15 @@ button {
     margin-top: 0.5rem;
 }
 
+/* Until the first answer arrives, only the name of the place is there, where it will stay. */
+.is-waiting :is(.region, .note, .details, .day) {
+    visibility: hidden;
+}
+
+.is-waiting :is(.region, .note, .details dd)::before {
+    content: "\200b";
+}
+
 .details {
     display: flex;
     gap: 2.25rem;

@@ -20,7 +20,7 @@
     <link rel="preload" href="./fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="is-waiting">
 
 <canvas id="window" aria-hidden="true"></canvas>
 
@@ -50,18 +50,18 @@
     <section class="weather">
         <p class="temp"></p>
         <div class="place">
-            <h1 class="city">Weather App</h1>
+            <h1 class="city"></h1>
             <p class="region"></p>
-            <p class="note">Search a city to see its sky.</p>
+            <p class="note"></p>
         </div>
-        <dl class="details" hidden>
+        <dl class="details">
             <div><dt>Humidity</dt><dd class="humidity"></dd></div>
             <div><dt>Wind speed</dt><dd class="wind"></dd></div>
             <div><dt>Rain or snow</dt><dd class="wet"></dd></div>
         </dl>
     </section>
 
-    <section class="day" aria-label="The next 24 hours" hidden>
+    <section class="day" aria-label="The next 24 hours">
         <div class="when">
             <output class="hour" for="hours"></output>
             <div class="try" role="group" aria-label="Look at other weather">
