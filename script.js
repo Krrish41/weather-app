@@ -373,6 +373,20 @@ addEventListener("resize", () => { placeDot(); placeNumber(); });
 addEventListener("scroll", placeNumber, { passive: true });
 new ResizeObserver(placeNumber).observe(find(".place"));
 
+// Who wipes the glass doesn't want to select text. Text can only be selected by starting on it.
+function startsOnText({ target, clientX: x, clientY: y }) {
+    if (target.matches("input")) return true;
+    const range = document.createRange();
+    return [...target.childNodes].filter(({ nodeType }) => nodeType === Node.TEXT_NODE).some((text) => {
+        range.selectNodeContents(text);
+        return [...range.getClientRects()].some((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
+    });
+}
+addEventListener("pointerdown", (event) => document.body.classList.toggle("is-wiping", !startsOnText(event)));
+for (const name of ["pointerup", "pointercancel", "blur"]) {
+    addEventListener(name, () => document.body.classList.remove("is-wiping"));
+}
+
 // Without a graphics card the page shows the same colours and numbers, without the window.
 function leaveWindow(reason) {
     console.info("The window is not drawn:", reason);
