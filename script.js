@@ -215,7 +215,7 @@ async function findCity(city, timeZone) {
 }
 
 // Takes a name, or a place that was chosen from the suggestions. `problem` says why it is shown instead of another one.
-async function searchCity(city, { timeZone, problem = "" } = {}) {
+async function searchCity(city, { timeZone, problem = "", isChoice = false } = {}) {
     const search = ++latestSearch;
     if (!city) {
         showMessage("Please enter a city");
@@ -233,6 +233,7 @@ async function searchCity(city, { timeZone, problem = "" } = {}) {
         if (search !== latestSearch) return;
         if (result) {
             start ??= place;
+            if (isChoice) savePlace(place);
             showWeather(result, regionOf(place), problem);
         } else if (timeZone) {
             searchCity("London, UK", { problem });
@@ -246,6 +247,38 @@ async function searchCity(city, { timeZone, problem = "" } = {}) {
     }
 }
 
+// The place that somebody searched opens the next visit. It stays in this browser.
+function savePlace({ id, name, admin1, country, latitude, longitude, isHere }) {
+    try {
+        localStorage.setItem("weather-app-place", JSON.stringify({ id, name, admin1, country, latitude, longitude, isHere }));
+    } catch {
+        // Then the next visit begins with the time zone again.
+    }
+}
+
+function readPlace() {
+    try {
+        const place = JSON.parse(localStorage.getItem("weather-app-place"));
+        return place?.name && Number.isFinite(place.latitude) && Number.isFinite(place.longitude) ? place : null;
+    } catch {
+        return null;
+    }
+}
+
+// The searched city, or the own location if the browser allows it already, or the time zone. Nothing is asked here.
+async function searchFirstPlace() {
+    const saved = readPlace();
+    if (saved && !saved.isHere) {
+        searchCity(saved);
+        return;
+    }
+    const permission = await navigator.permissions?.query({ name: "geolocation" }).catch(() => null);
+    if (latestSearch) return;
+    if (permission?.state === "granted") searchHere();
+    else if (saved) searchCity(saved);
+    else searchTimeZone();
+}
+
 // "Asia/Tokyo" says enough for a first view, without asking for the location.
 // Browsers still use some old names that the list of places doesn't have.
 const NEW_NAMES = {
@@ -257,13 +290,14 @@ function searchTimeZone(problem) {
     searchCity(name.split("/").at(-1).replaceAll("_", " "), { timeZone: name, problem });
 }
 
-// The browser asks for the permission, and only after a click on "My location".
+// If the browser has to ask for the permission, this runs only after a click on "My location".
 function searchHere() {
     const search = ++latestSearch;
-    note.textContent = "Waiting for your location...";
+    if (document.body.classList.contains("is-waiting")) showHeading("My location");
+    else note.textContent = "Waiting for your location...";
     const goBack = (problem) => {
         if (search !== latestSearch) return;
-        if (start) searchCity(start, { problem });
+        if (start && !start.isHere) searchCity(start, { problem });
         else searchTimeZone(problem);
     };
     if (!navigator.geolocation) {
@@ -272,17 +306,17 @@ function searchHere() {
     }
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
         // Two decimals are about a kilometre, which is enough for the weather.
-        const here = { name: "My location", latitude: Number(coords.latitude.toFixed(2)), longitude: Number(coords.longitude.toFixed(2)) };
+        const here = { name: "My location", isHere: true, latitude: Number(coords.latitude.toFixed(2)), longitude: Number(coords.longitude.toFixed(2)) };
         const city = nearestCity(here, await loadCities());
         if (search !== latestSearch) return;
-        searchCity({ ...here, admin1: city && `Near ${city.name}`, country: city?.country });
+        searchCity({ ...here, admin1: city && `Near ${city.name}`, country: city?.country }, { isChoice: true });
     }, ({ code, PERMISSION_DENIED }) => goBack(code === PERMISSION_DENIED ? "No location access" : "Location not found"), { timeout: 15000, maximumAge: 600_000 });
 }
 
 const searchPicker = addPicker(searchBox, (place) => {
     searchBox.value = "";
     searchBox.blur();
-    searchCity(place);
+    searchCity(place, { isChoice: true });
 }, () => {
     searchBox.value = "";
     searchBox.blur();
@@ -291,7 +325,7 @@ const searchPicker = addPicker(searchBox, (place) => {
 form.addEventListener("submit", (event) => {
     event.preventDefault();
     searchPicker.close();
-    searchCity(searchBox.value.trim());
+    searchCity(searchBox.value.trim(), { isChoice: true });
     searchBox.select();
 });
 
@@ -449,7 +483,7 @@ async function openPage() {
     paint();
     const asked = new URLSearchParams(location.search).get("city")?.trim();
     if (asked) searchCity(asked);
-    else searchTimeZone();
+    else searchFirstPlace();
     try {
         await document.fonts.load('800 100px "Bricolage Grotesque"', "0");
         const colors = skyColors(look);

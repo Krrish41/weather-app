@@ -195,23 +195,27 @@ button {
     flex-wrap: wrap;
 }
 
-.cities button {
-    padding: 0 0.625rem;
-    text-decoration: underline 2px transparent;
-    text-underline-offset: 0.3em;
-    transition: text-decoration-color 160ms;
+/* The clear border makes the field behind a name lower than the area that a finger can hit. */
+.cities button,
+.change {
+    border: 0.25rem solid transparent;
+    border-radius: 99px;
+    background-clip: padding-box;
+    transition: background-color 160ms;
 }
 
-.cities button:hover,
-.cities button:active {
-    text-decoration-color: currentColor;
+.cities button {
+    padding: 0 0.5rem;
 }
 
 .change {
     width: 2.75rem;
-    margin: 0 -0.8125rem 0 0.25rem;
+    margin: 0 -0.8125rem 0 0.125rem;
     flex-shrink: 0;
-    border-radius: 50%;
+}
+
+:is(.cities button, .change):is(:hover, :focus-visible, :active) {
+    background-color: color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .change svg,
@@ -578,10 +582,15 @@ body:not(.is-flat) .temp {
     .cities {
         flex: 1;
         justify-content: space-between;
+        margin-left: -0.5rem;
     }
 
     .cities button {
-        padding: 0;
+        padding: 0 0.25rem;
+    }
+
+    .change {
+        margin-left: 0;
     }
 
     /* One line each, whatever they say: nothing below them may move. */
