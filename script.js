@@ -9,9 +9,12 @@ const hours = find("#hours");
 const playButton = find(".play");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const CALM = {
-    elevation: 24, sunX: -0.32, moonX: 1, phase: 0.5, cover: 0.45, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 8, temperature: 0,
-};
+// The sky until the weather is known, or when none was found: a few calm clouds at the right time of day.
+// Without a saved place the clock tells how far east the visitor is, four minutes for each degree.
+const CALM = lookOf(
+    { time: Date.now() / 1000, icon: "clear", cover: 45, precipitation: 0, windFrom: 270, windKmh: 8, temperature: 0 },
+    readPlace() ?? { latitude: 25, longitude: new Date().getTimezoneOffset() / -4 },
+);
 
 let view = null;       // the drawn window, null without WebGL
 let weather = null;
