@@ -23,6 +23,9 @@ let playing = null;    // when the day started to play
 let moving = false;
 let latestSearch = 0;
 let tried = null;      // the name of a weather that a visitor only wants to look at
+let start = null;      // the place the page opened with
+let remark = "";       // stands in place of the weather's name until something else is chosen
+let movedAt = null;    // the time of the last picture while something moves
 
 // The page and the window
 
@@ -49,9 +52,12 @@ function move(now) {
         if (passed >= looks.length - 1) stopPlaying();
         showHour();
     } else {
+        // As fast on a screen with 360 pictures a second as on one with 60
+        const passed = movedAt === null ? 0 : Math.min(0.05, Math.max(0, now - movedAt) / 1000);
         const way = Number(hours.value) - at;
-        at = still || Math.abs(way) < 0.004 ? Number(hours.value) : at + way * 0.14;
+        at = still || Math.abs(way) < 0.004 ? Number(hours.value) : at + way * (1 - Math.exp(-passed * 9));
     }
+    movedAt = now;
 
     const before = Math.floor(at);
     const next = Math.min(before + 1, looks.length - 1);
@@ -65,6 +71,7 @@ function move(now) {
     paint();
     placeDot();
     if (blend || playing !== null || at !== Number(hours.value)) wake();
+    else movedAt = null;
 }
 
 function wake() {
@@ -87,7 +94,6 @@ function showHour() {
     const hour = weather.hours[index];
     showNote();
     find(".temp").textContent = `${hour.temperature}°C`;
-    find(".weather-icon").src = `images/${hour.icon}.png`;
     find(".humidity").textContent = `${hour.humidity}%`;
     find(".wind").textContent = `${hour.windKmh} km/h`;
     find(".wet").textContent = `${hour.precipitation} mm`;
@@ -99,7 +105,7 @@ function showHour() {
 
 function showNote() {
     const { text } = weather.hours[Number(hours.value)];
-    note.textContent = tried ? `${TRIES[tried].text}, just to look at` : text;
+    note.textContent = tried ? `${TRIES[tried].text}, just to look at` : remark || text;
 }
 
 function showHeading(text) {
@@ -115,13 +121,12 @@ function placeNumber() {
     view?.giveSpace((top + gap) / innerHeight, (bottom - gap) / innerHeight);
 }
 
-function showMessage(icon, title, text = "") {
+function showMessage(title, text = "") {
     weather = null;
     blend = { from: look, start: performance.now() };
     looks = [];
     hours.value = at = 0;
     playing = null;
-    find(".weather-icon").src = `images/${icon}.png`;
     find(".temp").textContent = "";
     view?.write("");
     showHeading(title);
@@ -132,9 +137,10 @@ function showMessage(icon, title, text = "") {
     wake();
 }
 
-function showWeather(result, region) {
+function showWeather(result, region, problem) {
     weather = result;
     tried = null;
+    remark = problem && `${problem}, back to ${weather.city}`;
     markTry();
     blend = { from: look, start: performance.now() };
     looks = weather.hours.map((hour) => lookOf(hour, weather));
@@ -147,7 +153,7 @@ function showWeather(result, region) {
     drawDay();
     showHour();
     const [now] = weather.hours;
-    find(".spoken").textContent = `${weather.city}, ${region}: ${now.temperature} degrees Celsius, ${now.text}.`;
+    find(".spoken").textContent = `${remark && `${remark}. `}${weather.city}, ${region}: ${now.temperature} degrees Celsius, ${now.text}.`;
     wake();
 }
 
@@ -206,11 +212,11 @@ async function findCity(city, timeZone) {
     return best ?? findPlace(city);
 }
 
-// Takes a name, or a place that was chosen from the suggestions.
-async function searchCity(city, timeZone) {
+// Takes a name, or a place that was chosen from the suggestions. `problem` says why it is shown instead of another one.
+async function searchCity(city, { timeZone, problem = "" } = {}) {
     const search = ++latestSearch;
     if (!city) {
-        showMessage("blankField", "Please enter a city");
+        showMessage("Please enter a city");
         return;
     }
 
@@ -222,16 +228,17 @@ async function searchCity(city, timeZone) {
         // A slow answer must not replace the result of a later search.
         if (search !== latestSearch) return;
         if (result) {
-            showWeather(result, regionOf(place));
+            start ??= place;
+            showWeather(result, regionOf(place), problem);
         } else if (timeZone) {
-            searchCity("London, UK");
+            searchCity("London, UK", { problem });
         } else {
-            showMessage("invalidCity", "City not found", `There is no "${city}" in the list of places. Check the spelling.`);
+            showMessage("City not found", `There is no "${city}" in the list of places. Check the spelling.`);
         }
     } catch (error) {
         if (search !== latestSearch) return;
         console.error(error);
-        showMessage("unknown", "No connection", "The weather service didn't answer. Check your internet and search again.");
+        showMessage("No connection", "The weather service didn't answer. Check your internet and search again.");
     }
 }
 
@@ -240,16 +247,42 @@ async function searchCity(city, timeZone) {
 const NEW_NAMES = {
     "Asia/Calcutta": "Asia/Kolkata", "Asia/Saigon": "Asia/Ho_Chi_Minh", "Asia/Katmandu": "Asia/Kathmandu", "Asia/Rangoon": "Asia/Yangon",
 };
-function searchTimeZone() {
+function searchTimeZone(problem) {
     const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
     const name = NEW_NAMES[timeZone] ?? timeZone;
-    searchCity(name.split("/").at(-1).replaceAll("_", " "), name);
+    searchCity(name.split("/").at(-1).replaceAll("_", " "), { timeZone: name, problem });
+}
+
+// The browser asks for the permission, and only after a click on "My location".
+function searchHere() {
+    const search = ++latestSearch;
+    note.textContent = "Waiting for your location...";
+    const goBack = (problem) => {
+        if (search !== latestSearch) return;
+        if (start) searchCity(start, { problem });
+        else searchTimeZone(problem);
+    };
+    if (!navigator.geolocation) {
+        goBack("Location not found");
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+        // Two decimals are about a kilometre, which is enough for the weather.
+        const here = { name: "My location", latitude: Number(coords.latitude.toFixed(2)), longitude: Number(coords.longitude.toFixed(2)) };
+        const city = nearestCity(here, await loadCities());
+        if (search !== latestSearch) return;
+        searchCity({ ...here, admin1: city && `Near ${city.name}`, country: city?.country });
+    }, ({ code, PERMISSION_DENIED }) => goBack(code === PERMISSION_DENIED ? "No location access" : "Location not found"), { timeout: 15000, maximumAge: 600_000 });
 }
 
 const searchPicker = addPicker(searchBox, (place) => {
     searchBox.value = "";
     searchBox.blur();
     searchCity(place);
+}, () => {
+    searchBox.value = "";
+    searchBox.blur();
+    searchHere();
 });
 form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -268,7 +301,9 @@ const FIRST_CITIES = [
 ];
 const ownCities = find(".own-cities");
 const changeButton = find(".change");
+const resetButton = find(".reset");
 let cities = readOwnCities();
+let beforeReset = null;
 
 function readOwnCities() {
     try {
@@ -289,10 +324,17 @@ function showCities() {
         return button;
     }));
     ownCities.querySelectorAll("input").forEach((input, i) => (input.value = cities[i].name));
+    showReset();
 }
 
-function saveCities(next) {
+function showReset() {
+    resetButton.textContent = beforeReset ? "Undo" : "Reset";
+    resetButton.disabled = !beforeReset && cities.every(({ id }, i) => id === FIRST_CITIES[i].id);
+}
+
+function saveCities(next, before = null) {
     cities = next;
+    beforeReset = before;
     try {
         localStorage.setItem("weather-app-cities", JSON.stringify(cities));
     } catch {
@@ -303,6 +345,8 @@ function saveCities(next) {
 
 function openOwnCities(isOpen) {
     ownCities.hidden = !isOpen;
+    beforeReset = null;
+    showReset();
     changeButton.setAttribute("aria-expanded", String(isOpen));
     if (isOpen) ownCities.querySelector("input").focus();
 }
@@ -314,7 +358,7 @@ cities.forEach((_, i) => {
     Object.assign(input, { type: "text", autocomplete: "off", spellcheck: false });
     input.setAttribute("aria-label", `City ${i + 1}`);
     field.append(input);
-    find(".reset").before(field);
+    find(".done").before(field);
     addPicker(input, ({ id, name, admin1, country, latitude, longitude }) => {
         saveCities(cities.with(i, { id, name, admin1, country, latitude, longitude }));
         input.select();
@@ -326,7 +370,7 @@ cities.forEach((_, i) => {
 showCities();
 
 changeButton.addEventListener("click", () => openOwnCities(ownCities.hidden));
-find(".reset").addEventListener("click", () => saveCities(FIRST_CITIES));
+resetButton.addEventListener("click", () => (beforeReset ? saveCities(beforeReset) : saveCities(FIRST_CITIES, cities)));
 ownCities.addEventListener("submit", (event) => {
     event.preventDefault();
     openOwnCities(false);
@@ -350,12 +394,14 @@ find(".try").addEventListener("click", ({ target }) => {
     const name = target.closest("button")?.dataset.try;
     if (!name) return;
     tried = tried === name ? null : name;
+    remark = "";
     markTry();
     showNote();
     blend = { from: look, start: performance.now() };
     wake();
 });
 hours.addEventListener("input", () => {
+    remark = "";
     stopPlaying();
     showHour();
     wake();
@@ -365,6 +411,7 @@ playButton.addEventListener("click", () => {
         stopPlaying();
         return;
     }
+    remark = "";
     playButton.textContent = "Stop";
     playing = performance.now();
     wake();

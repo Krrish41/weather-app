@@ -17,8 +17,10 @@ async function findSuggestions(query, count) {
     return suggestPlaces(query, { cities: await loadCities(), searchPlaces, count });
 }
 
+// With `onHere`, the list opens with the visitor's own location as soon as the field is used.
 let pickers = 0;
-function addPicker(input, onChoose) {
+const HERE = { name: "My location" };
+function addPicker(input, onChoose, onHere) {
     const list = document.createElement("ul");
     list.className = "suggestions";
     list.id = `suggestions-${++pickers}`;
@@ -56,7 +58,8 @@ function addPicker(input, onChoose) {
 
     function choose(place) {
         close();
-        onChoose(place);
+        if (place === HERE) onHere();
+        else onChoose(place);
     }
 
     async function suggest() {
@@ -64,16 +67,25 @@ function addPicker(input, onChoose) {
         const query = input.value;
         const found = await findSuggestions(query);
         if (asked !== latest || document.activeElement !== input) return;
-        places = found;
+        open(found);
+    }
+
+    function open(next) {
+        places = next;
         list.replaceChildren(...places.map((place, i) => {
             const item = document.createElement("li");
             item.id = `${list.id}-${i}`;
             item.setAttribute("role", "option");
             const name = document.createElement("strong");
             name.textContent = place.name;
-            const region = document.createElement("span");
-            region.textContent = regionOf(place);
-            item.append(name, " ", region);
+            if (place === HERE) {
+                item.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7.7 2.8L13.5 21z"/></svg>';
+                item.append(name);
+            } else {
+                const region = document.createElement("span");
+                region.textContent = regionOf(place);
+                item.append(name, " ", region);
+            }
             // Before the field loses the focus
             item.addEventListener("pointerdown", (event) => event.preventDefault());
             item.addEventListener("click", () => choose(place));
@@ -84,13 +96,25 @@ function addPicker(input, onChoose) {
         mark(-1);
     }
 
-    input.addEventListener("focus", loadCities);
+    function openHere() {
+        close();
+        if (onHere) open([HERE]);
+    }
+
+    input.addEventListener("focus", () => { loadCities(); openHere(); });
+    input.addEventListener("click", () => { if (list.hidden) openHere(); });
     input.addEventListener("input", () => {
         clearTimeout(timer);
-        if (input.value.trim().length < 2) close();
-        else timer = setTimeout(suggest, 140);
+        if (input.value.trim().length < 2) {
+            openHere();
+            return;
+        }
+        // Who types a name and presses Enter at once doesn't mean the own location.
+        if (places[0] === HERE) close();
+        timer = setTimeout(suggest, 140);
     });
     input.addEventListener("keydown", (event) => {
+        if (list.hidden && event.key === "ArrowDown" && input.value.trim().length < 2) openHere();
         if (list.hidden) return;
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();

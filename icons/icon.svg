@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+    <mask id="around"><path fill="#fff" d="M0 0h32v32H0z"/><path stroke="#000" stroke-width="4" d="M21.5 9C19 13 12.5 17.5 12.5 23a9 9 0 0 0 18 0C30.5 17.5 24 13 21.5 9z"/></mask>
+    <circle cx="13" cy="13" r="13" fill="#ffb81c" mask="url(#around)"/>
+    <path fill="#2b8cf0" d="M21.5 9C19 13 12.5 17.5 12.5 23a9 9 0 0 0 18 0C30.5 17.5 24 13 21.5 9z"/>
+</svg>

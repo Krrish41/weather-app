@@ -4,17 +4,18 @@ A window onto the sky of any city. The sun is as high as it is there right now, 
 
 Open it: https://krrish41.github.io/weather-app/
 
-![Kolkata with snow, just to look at: 20 degrees in large figures with snow on top of them](.github/screenshot.png)
+![Kolkata with snow, just to look at: 23 degrees in large figures with snow on top of them](.github/screenshot.png)
 
 ## What it can do
 
 - Search any city. Suggestions appear while you type and forgive typing mistakes: `Bangalroe` finds Bengaluru, `cuba` finds Havana. Add the country or state for cities of the same name: `Paris, US` or `Paris, Texas`.
+- Show the sky over your own location: the first line under the search field. The browser asks for it only after you choose that line. The coordinates are rounded to about a kilometre, go to Open-Meteo for the forecast and are not saved.
 - Keep four cities at the top. The pencil changes them, they are saved in your browser.
 - Show the weather on the glass and on the number: drops run down and around the digits, snow settles on them, lightning strikes, fog hides them until you wipe, and clouds can be pushed apart with the mouse.
 - Look at any of these with the six buttons, also when the sky over the city is clear. The page then says "just to look at", and the numbers stay the real ones.
 - Show temperature, humidity, wind and rain, now and for each of the next 24 hours.
 - Move through the day: drag along the line, use the arrow keys, or press "Play the day". Sun, moon, clouds and colours follow.
-- Open with a city from a link: `?city=Reykjavik`. Without one it starts with the city of your time zone and never asks for your location.
+- Open with a city from a link: `?city=Reykjavik`. Without one it starts with the city of your time zone, without asking for your location.
 - Say what went wrong when the city doesn't exist, the field is empty or the internet is gone.
 
 If your system asks for less motion, the sky stands still. A computer without a graphics card gets the same numbers and colours without the window.
@@ -48,4 +49,4 @@ I built the first version in 2025 as an exercise. Until December 2026 it used Op
 
 ## License
 
-My code is under the [MIT License](LICENSE). It doesn't cover the icons in `images/` or the list of cities in `cities.js`, which is from GeoNames under CC BY 4.0. The font Bricolage Grotesque has its own license in `fonts/`.
+My code is under the [MIT License](LICENSE). It doesn't cover the list of cities in `cities.js`, which is from GeoNames under CC BY 4.0. The font Bricolage Grotesque has its own license in `fonts/`.

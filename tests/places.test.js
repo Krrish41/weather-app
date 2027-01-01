@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { readCities, rankPlaces, suggestPlaces, compareStart, regionOf } = require("../places.js");
+const { readCities, rankPlaces, suggestPlaces, compareStart, regionOf, nearestCity } = require("../places.js");
 const { CITY_LINES } = require("../cities.js");
 
 const cities = readCities(CITY_LINES);
@@ -28,6 +28,12 @@ test("a small city that is typed correctly comes before a larger one that is onl
 test("a country leads to its capital, an old name to the city of today", () => {
     assert.equal(first("cuba"), "Havana");
     assert.equal(first("Calcutta"), "Kolkata");
+});
+
+test("a point is near the closest large city, and far out at sea near none", () => {
+    assert.equal(nearestCity({ latitude: 22.8, longitude: 86.2 }, cities).name, "Jamshedpur");
+    assert.equal(nearestCity({ latitude: 51.55, longitude: -0.1 }, cities).country, "United Kingdom");
+    assert.equal(nearestCity({ latitude: 0, longitude: -30 }, cities), null);
 });
 
 test("letters that mean nothing give nothing", () => {

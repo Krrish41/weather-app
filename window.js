@@ -337,8 +337,9 @@ function openWindow(canvas, { still, onLost, look, colors }) {
     function advance(passed) {
         time += passed;
         drift += passed * (0.012 * Math.sign(look.wind || 1) + look.wind * 0.0016);
-        lean.x += (lean.toX - lean.x) * 0.05;
-        lean.y += (lean.toY - lean.y) * 0.05;
+        const follow = 1 - Math.exp(-passed * 3);
+        lean.x += (lean.toX - lean.x) * follow;
+        lean.y += (lean.toY - lean.y) * follow;
         water.advance(passed, look.rain, isOnDigit);
         cap = still ? Math.sign(look.snow) : Math.min(1, Math.max(0, cap + passed * (look.snow > 0.1 ? 0.14 : -0.3)));
 
@@ -507,6 +508,8 @@ function openWindow(canvas, { still, onLost, look, colors }) {
             return;
         }
         const from = hand ?? { x, y };
+        // The marks in the sky add up, so there is one for each bit of way and not one for each picture.
+        if (hand && !isWet && Math.hypot(x - from.x, y - from.y) < 10) return;
         // On wet glass it wipes, in a dry sky it pushes the clouds apart.
         const wide = isWet ? (event.pointerType === "mouse" ? 62 : 74) : 130;
         cloth.globalCompositeOperation = "source-over";
@@ -557,6 +560,7 @@ function createWater() {
     let size = 1;          // drops are a little larger on a large screen
     let due = 0;
     let dueLarge = 0;
+    let onHand = 0;        // how much water the hand has taken along
     const between = (a, b) => a + Math.random() * (b - a);
 
     function add(x, y, r) {
@@ -648,14 +652,15 @@ function createWater() {
     function wipe(from, to, reach) {
         const [dx, dy] = [to.x - from.x, to.y - from.y];
         const length = dx * dx + dy * dy || 1;
-        let taken = 0;
         drops = drops.filter((drop) => {
             const t = Math.min(1, Math.max(0, ((drop.x - from.x) * dx + (drop.y - from.y) * dy) / length));
             const isHit = Math.hypot(drop.x - from.x - dx * t, drop.y - from.y - dy * t) < reach;
-            if (isHit) taken += drop.r;
+            if (isHit) onHand += drop.r;
             return !isHit;
         });
-        if (taken > 14 && Math.random() < 0.3) add(to.x + between(-reach, reach) * 0.7, to.y + reach + 4, between(6, 10));
+        if (onHand < 70) return;
+        onHand = 0;
+        add(to.x + between(-reach, reach) * 0.7, to.y + reach + 4, between(6, 10));
     }
 
     function write(ratio) {

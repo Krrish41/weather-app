@@ -14,7 +14,9 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="A window pane with raindrops, and the weather in Kolkata behind it">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" href="./images/websiteIco.png">
+    <link rel="icon" href="icons/icon-32.png" sizes="32x32">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
     <link rel="preload" href="./fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -36,15 +38,16 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M13.5 6.5l4 4"/></svg>
             </button>
             <form class="own-cities" id="own-cities" aria-label="Your four cities" hidden>
-                <p>Your four cities</p>
-                <button type="button" class="reset">Start again with Tokyo, Reykjavik, Nairobi, Lima</button>
+                <div class="title">
+                    <p>Your four cities</p>
+                    <button type="button" class="reset">Reset</button>
+                </div>
                 <button class="done">Done</button>
             </form>
         </div>
     </header>
 
     <section class="weather">
-        <img src="./images/websiteIco.png" alt="" class="weather-icon" width="170" height="170">
         <p class="temp"></p>
         <div class="place">
             <h1 class="city">Weather App</h1>
@@ -80,8 +83,8 @@
     </section>
 
     <footer>
-        <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
-        <span>Weather App, <a href="https://www.geonames.org/">cities by GeoNames</a>, <a href="https://github.com/Krrish41/weather-app">code on GitHub</a></span>
+        <a href="https://open-meteo.com/">Open-Meteo</a>
+        <a href="https://www.geonames.org/">GeoNames</a>
     </footer>
 </main>
 <p class="spoken" role="status"></p>

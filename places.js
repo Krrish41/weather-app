@@ -85,6 +85,21 @@ function rankPlaces(query, places) {
 
 const regionOf = (place) => [...new Set([place.admin1, place.country])].filter((name) => name && name !== place.name).join(", ");
 
+// The large city next to a point, if one is near enough to say something about it
+const NEAR = 60; // km
+function nearestCity({ latitude, longitude }, cities) {
+    const rad = Math.PI / 180;
+    let nearest = null;
+    let least = NEAR;
+    for (const city of cities) {
+        const between = Math.sin(latitude * rad) * Math.sin(city.latitude * rad)
+            + Math.cos(latitude * rad) * Math.cos(city.latitude * rad) * Math.cos((longitude - city.longitude) * rad);
+        const far = Math.acos(Math.min(1, Math.max(-1, between))) * 6371;
+        if (far < least) [nearest, least] = [city, far];
+    }
+    return nearest;
+}
+
 // Asks Open-Meteo and the list. If the network doesn't answer soon, the list helps alone.
 const PATIENCE = 2500;
 async function suggestPlaces(query, { cities, searchPlaces, count = 6 }) {
@@ -104,5 +119,5 @@ async function suggestPlaces(query, { cities, searchPlaces, count = 6 }) {
 }
 
 if (typeof module !== "undefined") {
-    module.exports = { readCities, rankPlaces, suggestPlaces, compareStart, regionOf };
+    module.exports = { readCities, rankPlaces, suggestPlaces, compareStart, regionOf, nearestCity };
 }
