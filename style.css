@@ -27,7 +27,7 @@
 body {
     min-height: 100vh;
     min-height: 100svh;
-    background: var(--sky) fixed;
+    background: var(--sky-low, #9cc4e4) var(--sky) fixed;
     color: var(--ink-low);
     font: 1.0625rem/1.4 "Bricolage Grotesque", system-ui, sans-serif;
 }
@@ -619,7 +619,7 @@ body:not(.is-flat) .temp {
 
     .weather {
         display: block;
-        padding-top: 31svh;
+        padding-top: 27svh;
     }
 
     .details {

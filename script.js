@@ -36,6 +36,7 @@ function paint() {
     const colors = skyColors(look);
     const root = document.documentElement.style;
     root.setProperty("--sky", `linear-gradient(${toCss(colors.top)}, ${toCss(colors.middle)} 50%, ${toCss(colors.low)})`);
+    root.setProperty("--sky-low", toCss(colors.low)); // a phone colours the strip behind its own bar with it
     const ink = inkOn(colors.top);
     root.setProperty("--ink-top", toCss(ink));
     root.setProperty("--on-ink-top", toCss(inkOn(ink)));
